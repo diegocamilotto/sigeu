@@ -1,0 +1,23 @@
+embed-server --std-out=echo --server-config=standalone.xml
+
+# Driver JDBC PostgreSQL
+/subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,driver-module-name=org.postgres,driver-class-name=org.postgresql.Driver)
+
+# Datasource JNDI esperado pelo persistence.xml (java:/sigeu)
+data-source add \
+    --name=sigeu \
+    --jndi-name=java:/sigeu \
+    --driver-name=postgresql \
+    --connection-url=jdbc:postgresql://db:5432/sigeu \
+    --user-name=sigeu \
+    --password=sigeu \
+    --jta=true \
+    --use-java-context=true \
+    --enabled=true \
+    --min-pool-size=2 \
+    --max-pool-size=10 \
+    --check-valid-connection-sql="SELECT 1" \
+    --background-validation=true \
+    --background-validation-millis=60000
+
+stop-embedded-server

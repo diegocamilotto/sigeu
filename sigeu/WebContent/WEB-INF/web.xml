@@ -3,9 +3,10 @@
 	xmlns="http://xmlns.jcp.org/xml/ns/javaee"
 	xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_3_1.xsd"
 	id="WebApp_ID" version="3.1">
-	<display-name>sigeu-1.4.4</display-name>
+	<display-name>sigeu-2.0.0</display-name>
 	<welcome-file-list>
 		<welcome-file>restrito/Home.xhtml</welcome-file>
+		<welcome-file>index.html</welcome-file>
 	</welcome-file-list>
 	<!-- resource-env-ref>
 		<resource-env-ref-name>BeanManager</resource-env-ref-name>
@@ -39,6 +40,10 @@
 		<filter-name>AdminFilter</filter-name>
 		<filter-class>br.edu.utfpr.dv.sigeu.util.AdminFilter</filter-class>
 	</filter>
+	<filter>
+		<filter-name>SpaFilter</filter-name>
+		<filter-class>br.edu.utfpr.dv.sigeu.util.SpaFilter</filter-class>
+	</filter>
 	<filter-mapping>
 		<filter-name>LoginFilter</filter-name>
 		<url-pattern>/restrito/*</url-pattern>
@@ -46,6 +51,10 @@
 	<filter-mapping>
 		<filter-name>AdminFilter</filter-name>
 		<url-pattern>/*</url-pattern>
+	</filter-mapping>
+	<filter-mapping>
+		<filter-name>SpaFilter</filter-name>
+		<url-pattern>/app/*</url-pattern>
 	</filter-mapping>
 
 	<context-param>
