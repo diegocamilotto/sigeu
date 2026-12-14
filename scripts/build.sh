@@ -37,6 +37,11 @@ else
   JAVA_HOME="$BUILD_JAVA_HOME" mvn clean package
 fi
 
+# Prepara o build context do Docker (pasta docker/): o Dockerfile copia de lá.
+mkdir -p "$ROOT_DIR/docker/sigeu/target"
+cp "$ROOT_DIR/sigeu/target/sigeu.war" "$ROOT_DIR/docker/sigeu/target/sigeu.war"
+
 echo
 echo "WAR gerado: $ROOT_DIR/sigeu/target/sigeu.war"
+echo "WAR no build context Docker: $ROOT_DIR/docker/sigeu/target/sigeu.war"
 echo "Publique no WildFly com: ./scripts/wildfly.sh deploy"

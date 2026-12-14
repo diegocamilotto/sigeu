@@ -5,7 +5,6 @@
 	id="WebApp_ID" version="3.1">
 	<display-name>sigeu-2.0.0</display-name>
 	<welcome-file-list>
-		<welcome-file>restrito/Home.xhtml</welcome-file>
 		<welcome-file>index.html</welcome-file>
 	</welcome-file-list>
 	<!-- resource-env-ref>

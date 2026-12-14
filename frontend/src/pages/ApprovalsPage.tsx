@@ -106,8 +106,8 @@ export function ApprovalsPage() {
           <span className="eyebrow">Autorizações</span>
           <h1>Reservas pendentes</h1>
           <p className="page-description">
-            Analise as solicitações dos recursos em que você é responsável. A aprovação envia a confirmação
-            por e-mail.
+            Analise as solicitações dos recursos em que você é responsável. A aprovação envia uma
+            confirmação por e-mail.
           </p>
         </div>
       </header>
@@ -142,7 +142,7 @@ export function ApprovalsPage() {
           <p className="muted">Carregando solicitações...</p>
         ) : reservations.length === 0 ? (
           <div className="empty-state">
-            <p>Não há reservas pendentes de autorização para você.</p>
+            <p>Não há reservas pendentes para você autorizar.</p>
           </div>
         ) : (
           <div className="approval-list">

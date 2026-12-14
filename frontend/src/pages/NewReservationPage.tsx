@@ -43,6 +43,12 @@ export function NewReservationPage() {
   const [success, setSuccess] = useState<Reservation[] | null>(null);
 
   useEffect(() => {
+    if (formError || success) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [formError, success]);
+
+  useEffect(() => {
     let active = true;
 
     Promise.all([api.categories(), api.reservationTypes()])
@@ -162,13 +168,29 @@ export function NewReservationPage() {
     setEmail(user?.email || "");
   };
 
-  const resetForm = () => {
-    setSuccess(null);
+  const clearFormFields = () => {
+    setCategoryId("");
+    setDate(todayISO());
+    setStart("08:00");
+    setEnd("09:00");
+    setItems([]);
     setMotivo("");
     setItemId("");
+    setTypeId("");
+    setEmail(user?.email || "");
     setRepeat(false);
+    setRepeatUntil(addDaysISO(todayISO(), 60));
+    setPeopleQuery("");
+    setPeople([]);
+    setSelectedPerson(null);
+    setSearchingPeople(false);
     setFormError("");
     setAvailabilityVersion((value) => value + 1);
+  };
+
+  const resetForm = () => {
+    setSuccess(null);
+    clearFormFields();
   };
 
   const handleSubmit = async (event: FormEvent) => {
@@ -228,10 +250,7 @@ export function NewReservationPage() {
       });
 
       setSuccess(created);
-      setMotivo("");
-      setItemId("");
-      setRepeat(false);
-      setAvailabilityVersion((value) => value + 1);
+      clearFormFields();
     } catch (caught) {
       setFormError(caught instanceof ApiError ? caught.message : "Não foi possível gravar a reserva.");
     } finally {
@@ -343,7 +362,19 @@ export function NewReservationPage() {
 
             <label className="field">
               <span>Início</span>
-              <input type="time" value={start} step={60} onChange={(event) => setStart(event.target.value)} required />
+              <input
+                type="time"
+                value={start}
+                step={60}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setStart(value);
+                  if (value && end && value > end) {
+                    setEnd(value);
+                  }
+                }}
+                required
+              />
             </label>
 
             <label className="field">

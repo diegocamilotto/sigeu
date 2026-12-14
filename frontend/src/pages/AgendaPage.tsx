@@ -186,7 +186,7 @@ export function AgendaPage() {
               ? `${formatDateBR(fromDate)} · ${weekdayBR(fromDate)}`
               : `${formatDateBR(fromDate)} a ${formatDateBR(toDate)}`}
             {" · "}
-            {startTime}–{endTime}
+            {startTime} - {endTime}
           </p>
         </div>
         <div className="page-actions">
@@ -346,7 +346,7 @@ export function AgendaPage() {
                   <tr key={reservation.idReserva}>
                     <td className="nowrap">
                       <strong>{formatDateBR(reservation.data)}</strong>
-                      <small>{formatTime(reservation.horaInicio)}–{formatTime(reservation.horaFim)}</small>
+                      <small>{formatTime(reservation.horaInicio)} - {formatTime(reservation.horaFim)}</small>
                     </td>
                     <td className="col-resource">
                       <strong

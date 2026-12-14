@@ -1,0 +1,59 @@
+# Trecho para ADICIONAR ao docker-compose.yml do servidor (mesma stack do GLPI/proxy).
+#
+# Layout do servidor: o CONTEÚDO da pasta docker/ foi copiado para /opt/docker.
+# Ex.: /opt/docker/docker-compose.yml, /opt/docker/sigeu/Dockerfile,
+#      /opt/docker/sigeu/target/sigeu.war, /opt/docker/.env_sigeu
+#
+# Como usar:
+# 1) Gere o WAR ANTES do compose e deixe-o em /opt/docker/sigeu/target/sigeu.war.
+# 2) Crie .env_sigeu na raiz (base: .env_sigeu.example). Defina POSTGRES_PASSWORD e SIGEU_URL.
+# 3) Cole os blocos abaixo no docker-compose.yml e adicione os volumes indicados.
+# 4) Suba com build automático: docker compose up -d --build sigeu-db sigeu
+# 5) Crie o banco manualmente a partir de backup (o container sobe só com o Postgres vazio).
+# 6) No proxy (httpd-vhosts.conf), crie um VirtualHost encaminhando para http://sigeu:8080.
+#
+# Observações:
+# - Não use ${...} aqui: env_file NÃO serve para interpolação do Compose. As variáveis
+#   POSTGRES_DB/USER/PASSWORD devem estar diretamente em .env_sigeu.
+# - O banco NÃO é criado/importado automaticamente. Restaure o backup manualmente.
+# - NÃO publica portas no host (acesso pelo proxy). O banco é PostgreSQL, separado do MySQL do GLPI.
+
+  sigeu-db:
+    image: postgres:16
+    container_name: sigeu-db
+    restart: unless-stopped
+    env_file:
+      - .env_sigeu
+    volumes:
+      - sigeu_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  sigeu:
+    build:
+      context: .
+      dockerfile: sigeu/Dockerfile
+    image: sigeu-utfpr:latest
+    pull_policy: build
+    container_name: sigeu
+    restart: unless-stopped
+    depends_on:
+      sigeu-db:
+        condition: service_healthy
+    env_file:
+      - .env_sigeu
+    environment:
+      SIGEU_DB_HOST: sigeu-db
+      JAVA_OPTS: "-Xms64m -Xmx512m -XX:MetaspaceSize=96M -XX:MaxMetaspaceSize=256m -Djava.net.preferIPv4Stack=true -Djava.awt.headless=true"
+    expose:
+      - "8080"
+    volumes:
+      - sigeu_upload:/var/sigeu_upload
+
+# Adicionar também no bloco "volumes:" do docker-compose.yml do servidor:
+#   sigeu_pgdata:
+#   sigeu_upload:

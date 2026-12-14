@@ -500,7 +500,7 @@ textarea {
   font-size: 0.86rem;
 }
 
-.compact-list span {
+.compact-list li > div > span {
   color: var(--muted);
   font-size: 0.77rem;
 }
@@ -1536,6 +1536,10 @@ textarea {
 
   .filter-bar .field {
     flex: 1 1 145px;
+  }
+
+  .filter-bar.filter-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .filter-summary {

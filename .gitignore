@@ -1,0 +1,15 @@
+# build
+frontend/node_modules/
+frontend/dist/
+sigeu/target/
+docker/sigeu/
+
+# docker local env (contém segredos em produção)
+docker/.env_sigeu
+
+# OS/IDE
+.DS_Store
+*.iml
+.idea/
+.vscode/
+sigeu.sql

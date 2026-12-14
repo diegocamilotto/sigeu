@@ -16,7 +16,9 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const legacyUrl = legacyUiUrl();
 
-  const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || "/";
+  const redirectParam = new URLSearchParams(location.search).get("redirect");
+  const fromState = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+  const from = redirectParam && redirectParam.startsWith("/") ? redirectParam : fromState || "/";
 
   if (loading) {
     return (

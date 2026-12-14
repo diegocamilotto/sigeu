@@ -67,7 +67,7 @@ export function HomePage() {
 
   const upcoming = useMemo(() => {
     return mine
-      .filter((reservation) => reservation.data >= today && reservation.status !== "C")
+      .filter((reservation) => reservation.data >= today)
       .sort((a, b) => `${a.data} ${a.horaInicio}`.localeCompare(`${b.data} ${b.horaInicio}`))
       .slice(0, 5);
   }, [mine, today]);
@@ -105,7 +105,7 @@ export function HomePage() {
         </Link>
         <Link to="/reservas/minhas" className="summary-card">
           <span className="summary-value">{loading ? "—" : mine.length}</span>
-          <span className="summary-label">Reservas no período consultado</span>
+          <span className="summary-label">Reservas suas no período</span>
         </Link>
         <Link to="/autorizacoes" className="summary-card summary-card-accent">
           <span className="summary-value">{loading ? "—" : pending.length}</span>

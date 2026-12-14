@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, api } from "../api";
 import { Alert } from "../components/Alert";
@@ -11,7 +10,6 @@ import { addDaysISO, firstDayOfMonthISO, formatDateBR, formatTime, todayISO, wee
 export function MyReservationsPage() {
   const [from, setFrom] = useState(firstDayOfMonthISO());
   const [to, setTo] = useState(addDaysISO(todayISO(), 60));
-  const [appliedRange, setAppliedRange] = useState({ from, to });
 
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,7 +28,7 @@ export function MyReservationsPage() {
     setError("");
 
     api
-      .myReservations(appliedRange.from, appliedRange.to)
+      .myReservations(from, to)
       .then((list) => {
         if (active) {
           setReservations(list);
@@ -50,24 +48,7 @@ export function MyReservationsPage() {
     return () => {
       active = false;
     };
-  }, [appliedRange, reloadKey]);
-
-  const applyRange = (event: FormEvent) => {
-    event.preventDefault();
-    setSuccess("");
-
-    if (!from || !to) {
-      setError("Informe as datas inicial e final.");
-      return;
-    }
-    if (from > to) {
-      setError("A data inicial não pode ser posterior à data final.");
-      return;
-    }
-
-    setError("");
-    setAppliedRange({ from, to });
-  };
+  }, [from, to, reloadKey]);
 
   const openCancel = (reservation: Reservation) => {
     setCancelTarget(reservation);
@@ -128,7 +109,7 @@ export function MyReservationsPage() {
         </Alert>
       ) : null}
 
-      <form className="card filter-bar" onSubmit={applyRange}>
+      <section className="card filter-bar">
         <label className="field">
           <span>De</span>
           <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} required />
@@ -137,15 +118,12 @@ export function MyReservationsPage() {
           <span>Até</span>
           <input type="date" value={to} onChange={(event) => setTo(event.target.value)} required />
         </label>
-        <button type="submit" className="btn btn-outline">
-          Consultar
-        </button>
         <span className="muted filter-summary">
           {loading
             ? "Carregando..."
             : `${reservations.length} reserva${reservations.length === 1 ? "" : "s"} no período`}
-        </span>
-      </form>
+          </span>
+      </section>
 
       <section className="card table-card">
         {loading ? (
@@ -179,7 +157,7 @@ export function MyReservationsPage() {
                       <small>{weekdayBR(reservation.data)}</small>
                     </td>
                     <td className="nowrap">
-                      {formatTime(reservation.horaInicio)} – {formatTime(reservation.horaFim)}
+                      {formatTime(reservation.horaInicio)} - {formatTime(reservation.horaFim)}
                     </td>
                     <td>
                       <strong>{reservation.itemNome || "Recurso"}</strong>

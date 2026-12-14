@@ -2,18 +2,13 @@ services:
   db:
     image: postgres:16
     container_name: sigeu-db
-    environment:
-      POSTGRES_DB: sigeu
-      POSTGRES_USER: sigeu
-      POSTGRES_PASSWORD: sigeu
+    env_file:
+      - .env_sigeu
     ports:
-      # Porta do host 5433 para evitar conflito com um PostgreSQL local na 5432.
-      - "5433:5432"
+      # Porta do host (padrão 5433) para evitar conflito com um PostgreSQL local.
+      - "${SIGEU_DB_HOST_PORT:-5433}:${SIGEU_DB_PORT:-5432}"
     volumes:
       - sigeu_pgdata:/var/lib/postgresql/data
-      # Schema inicial (base). O script força LATIN1 porque o SQL legado está em Latin1/Win-1252.
-      - ./db/01-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
-      - ../sigeu/src/main/resources/sqlquery/sigeu_v000001.sql:/docker-init/sigeu_v000001.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
@@ -22,20 +17,23 @@ services:
 
   wildfly:
     build:
-      context: ..
-      dockerfile: docker/wildfly/Dockerfile
+      context: .
+      dockerfile: sigeu/Dockerfile
     container_name: sigeu-wildfly
     depends_on:
       db:
         condition: service_healthy
+    env_file:
+      - .env_sigeu
     environment:
+      # Host do DB dentro da rede docker do SIGEU
+      SIGEU_DB_HOST: db
       # Ajustes de JVM (opcional)
       JAVA_OPTS: "-Xms64m -Xmx512m -XX:MetaspaceSize=96M -XX:MaxMetaspaceSize=256m -Djava.net.preferIPv4Stack=true -Djava.awt.headless=true"
     ports:
-      - "8080:8080"
-      - "9990:9990"
+      - "${SIGEU_HTTP_PORT:-8080}:8080"
+      - "${SIGEU_MGMT_PORT:-9990}:9990"
     volumes:
-      - ./config/config.properties:/etc/sigeu/config.properties:ro
       - sigeu_upload:/var/sigeu_upload
 
 volumes:
