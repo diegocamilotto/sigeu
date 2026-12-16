@@ -8,6 +8,25 @@ import { StatusBadge } from "../components/StatusBadge";
 import type { Category, Item, Person, Reservation, ReservationType } from "../types";
 import { addDaysISO, formatDateBR, formatTime, todayISO, weekdayBR } from "../utils";
 
+const MAX_NOTIFICATION_EMAILS_LENGTH = 256;
+
+/** Aceita e-mails separados por espaço e/ou ponto e vírgula e grava sempre com ';'. */
+function normalizeNotificationEmails(value: string): string {
+  const seen = new Set<string>();
+  const emails: string[] = [];
+
+  for (const token of value.split(/[;\s]+/)) {
+    const email = token.trim();
+    if (!email) continue;
+    const key = email.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    emails.push(email);
+  }
+
+  return emails.join(";");
+}
+
 export function NewReservationPage() {
   const { user } = useAuth();
 
@@ -218,9 +237,23 @@ export function NewReservationPage() {
       setFormError("Informe o motivo da reserva.");
       return;
     }
-    if (user?.admin && (!email.includes("@") || email.trim().length < 5)) {
-      setFormError("Informe um endereço de e-mail válido para notificação.");
-      return;
+    if (user?.admin) {
+      const emails = email
+        .split(/[;\s]+/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+      if (emails.length === 0 || emails.some((item) => !item.includes("@") || item.length < 5)) {
+        setFormError(
+          "Informe um ou mais endereços de e-mail válidos para notificação, separados por espaço ou ponto e vírgula.",
+        );
+        return;
+      }
+      if (normalizeNotificationEmails(email).length > MAX_NOTIFICATION_EMAILS_LENGTH) {
+        setFormError(
+          `Os e-mails de notificação devem ocupar no máximo ${MAX_NOTIFICATION_EMAILS_LENGTH} caracteres.`,
+        );
+        return;
+      }
     }
     if (repeat) {
       if (!repeatUntil) {
@@ -243,7 +276,7 @@ export function NewReservationPage() {
         itemId: Number(itemId),
         typeId: Number(typeId),
         motivo: motivo.trim(),
-        emailNotificacao: email.trim() || undefined,
+        emailNotificacao: normalizeNotificationEmails(email) || undefined,
         userId: selectedPerson ? selectedPerson.idPessoa : undefined,
         repeat: repeat ? "WEEKLY" : undefined,
         repeatUntil: repeat ? repeatUntil : undefined,
@@ -452,16 +485,20 @@ export function NewReservationPage() {
             </label>
 
             <label className="field">
-              <span>E-mail para notificação</span>
+              <span>E-mail(s) para notificação</span>
               <input
-                type="email"
+                type="text"
                 value={email}
                 readOnly={!user?.admin}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="nome@utfpr.edu.br"
+                placeholder="nome@utfpr.edu.br; outro@utfpr.edu.br"
                 required
               />
-              {!user?.admin ? <small>As notificações são enviadas para o e-mail da sua conta.</small> : null}
+              {user?.admin ? (
+                <small>Separe os e-mails por espaço ou ponto e vírgula.</small>
+              ) : (
+                <small>As notificações são enviadas para o e-mail da sua conta.</small>
+              )}
             </label>
           </div>
 

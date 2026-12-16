@@ -324,7 +324,7 @@ public class AgendaReservaBean extends JavaBean {
 	listExcluir.add(reservaCancelar);
 
 	try {
-	    String emails[] = emailService.getEmailFromReservas(listExcluir);
+	    List<String> emails = emailService.getEmailFromReservas(listExcluir);
 
 	    emailService.enviaEmailCancelamento(loginBean.getCampus(), listExcluir, emails, loginBean.getPessoaLogin(),
 		    motivoCancelamento);

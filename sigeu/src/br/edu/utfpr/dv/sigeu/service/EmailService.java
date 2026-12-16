@@ -22,10 +22,60 @@ import br.edu.utfpr.dv.sigeu.util.MensagemEmail;
 @Stateless
 public class EmailService {
 
+    /** Tamanho da coluna reserva.email_notificacao no banco. */
+    public static final int MAX_EMAIL_NOTIFICACAO = 256;
+
     @EJB
     private MailServerService mailServerService;
 
-    public void enviaEmailConfirmacao(Campus campus, Reserva reserva, String[] emails) throws Exception {
+    /**
+     * Extrai os destinatários de um valor gravado em reserva.email_notificacao.
+     * Aceita e-mails separados por ';' e/ou espaços, ignora vazios/inválidos e
+     * remove duplicatas (comparação sem diferenciar maiúsculas).
+     */
+    public List<String> destinatariosNotificacao(String valor) {
+	List<String> emails = new ArrayList<String>();
+	if (valor == null) {
+	    return emails;
+	}
+	for (String parte : valor.split("[;\\s]+")) {
+	    String email = parte.trim();
+	    if (email.length() == 0 || email.indexOf('@') <= 0) {
+		continue;
+	    }
+	    boolean existe = false;
+	    for (String atual : emails) {
+		if (atual.equalsIgnoreCase(email)) {
+		    existe = true;
+		    break;
+		}
+	    }
+	    if (!existe) {
+		emails.add(email);
+	    }
+	}
+	return emails;
+    }
+
+    /** Grava os e-mails de notificação em um único valor separado por ';'. */
+    public String juntarDestinatarios(List<String> emails) {
+	StringBuilder sb = new StringBuilder();
+	if (emails == null) {
+	    return "";
+	}
+	for (String email : emails) {
+	    if (email == null || email.trim().length() == 0) {
+		continue;
+	    }
+	    if (sb.length() > 0) {
+		sb.append(';');
+	    }
+	    sb.append(email.trim());
+	}
+	return sb.toString();
+    }
+
+    public void enviaEmailConfirmacao(Campus campus, Reserva reserva, List<String> emails) throws Exception {
 	List<Reserva> reservas = new ArrayList<Reserva>();
 	reservas.add(reserva);
 	enviaEmailConfirmacao(campus, reservas, emails);
@@ -37,7 +87,7 @@ public class EmailService {
      * @param reserva
      * @throws Exception
      */
-    public void enviaEmailConfirmacao(Campus campus, List<Reserva> listaReserva, String[] emails) throws Exception {
+    public void enviaEmailConfirmacao(Campus campus, List<Reserva> listaReserva, List<String> emails) throws Exception {
 
 	MensagemEmail email = new MensagemEmail(campus);
 	SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy");
@@ -46,7 +96,7 @@ public class EmailService {
 	Collections.sort(listaReserva, new ReservaDataComparator());
 
 	if (Config.getInstance().isDebugMode()) {
-	    emails = new String[] { "diegocamilotto@utfpr.edu.br" };
+	    emails = java.util.Collections.singletonList("diegocamilotto@utfpr.edu.br");
 	}
 
 	String assunto = "SIGEU: Confirmação de Reserva(s)";
@@ -131,7 +181,7 @@ public class EmailService {
 	}
     }
 
-    public void enviaEmailCancelamento(Campus campus, Reserva reserva, String[] emails, Pessoa login, String motivoCancelamento) throws Exception {
+    public void enviaEmailCancelamento(Campus campus, Reserva reserva, List<String> emails, Pessoa login, String motivoCancelamento) throws Exception {
 	List<Reserva> reservas = new ArrayList<Reserva>();
 	reservas.add(reserva);
 	enviaEmailCancelamento(campus, reservas, emails, login, motivoCancelamento);
@@ -143,7 +193,7 @@ public class EmailService {
      * @param reserva
      * @throws Exception
      */
-    public void enviaEmailCancelamento(Campus campus, List<Reserva> listaReserva, String[] emails, Pessoa login, String motivoCancelamento) throws Exception {
+    public void enviaEmailCancelamento(Campus campus, List<Reserva> listaReserva, List<String> emails, Pessoa login, String motivoCancelamento) throws Exception {
 
 	MensagemEmail email = new MensagemEmail(campus);
 	SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy");
@@ -152,7 +202,7 @@ public class EmailService {
 	Collections.sort(listaReserva, new ReservaDataComparator());
 
 	if (Config.getInstance().isDebugMode()) {
-	    emails = new String[] { "diegocamilotto@utfpr.edu.br" };
+	    emails = java.util.Collections.singletonList("diegocamilotto@utfpr.edu.br");
 	}
 
 	String assunto = "SIGEU: Cancelamento de Reserva(s)";
@@ -259,8 +309,8 @@ public class EmailService {
 	    sb.append(": ");
 	    sb.append(itemReserva.getNome());
 	    sb.append("\" que requisitam sua atenção.\n\n");
-	    sb.append("Por gentileza, acesse o sistema pelo endereço ").append(Config.getInstance().getUrl());
-	    sb.append(" e acesse o menu \"Reservas\", \"Autorizar Reservas Pendentes\" para obter a lista das reservas pendentes.\n\n\n\n\n");
+	    sb.append("Por gentileza, acesse sua lista das reservas pendentes pelo endereço ").append(Config.getInstance().getUrl()).append("/app/autorizacoes");
+	    sb.append(".\n\n\n\n");
 	    sb.append("Você recebeu este e-mail porque está cadastrado como responsável pelas reservas do item supracitado.\n\n");
 	    sb.append("Caso haja algum engano, por gentileza entre em contato com o administrador do sistema.");
 
@@ -293,75 +343,38 @@ public class EmailService {
 	}
     }
 
-    public String[] getEmailFromReservas(List<Reserva> listReservas) {
+    public List<String> getEmailFromReservas(List<Reserva> listReservas) {
 	List<String> emails = new ArrayList<String>();
 
-	boolean exist = false;
-
 	for (Reserva r : listReservas) {
-	    // Pessoa
-	    exist = false;
-	    for (String s : emails) {
-		if (s.equals(r.getIdPessoa().getEmail())) {
-		    exist = true;
-		    break;
-		}
-	    }
-	    if (!exist) {
-		emails.add(r.getIdPessoa().getEmail());
-	    }
+	    adicionarEmail(emails, r.getIdPessoa().getEmail());
+	    adicionarEmail(emails, r.getIdUsuario().getEmail());
+	    adicionarEmail(emails, r.getIdAutorizador().getEmail());
 
-	    // Usuario
-	    exist = false;
-	    for (String s : emails) {
-		if (s.equals(r.getIdUsuario().getEmail())) {
-		    exist = true;
-		    break;
-		}
-	    }
-	    if (!exist) {
-		emails.add(r.getIdUsuario().getEmail());
-	    }
-
-	    // autorizador
-	    exist = false;
-	    for (String s : emails) {
-		if (s.equals(r.getIdAutorizador().getEmail())) {
-		    exist = true;
-		    break;
-		}
-	    }
-	    if (!exist) {
-		emails.add(r.getIdAutorizador().getEmail());
-	    }
-
-	    // Email de notificacao
-	    exist = false;
-	    for (String s : emails) {
-		if (s.equals(r.getEmailNotificacao())) {
-		    exist = true;
-		    break;
-		}
-	    }
-	    if (!exist) {
-		emails.add(r.getEmailNotificacao());
+	    // E-mails de notificacao (gravados separados por ';')
+	    for (String emailNotificacao : destinatariosNotificacao(r.getEmailNotificacao())) {
+		adicionarEmail(emails, emailNotificacao);
 	    }
 	}
 
-	Object objs[] = emails.toArray();
-	String emailsArray[] = new String[emails.size()];
-
-	for (int i = 0; i < objs.length; i++) {
-	    Object o = objs[i];
-	    emailsArray[i] = (String) o;
-	}
-
-	return emailsArray;
+	return emails;
     }
 
-    public String[] getEmailFromReserva(Reserva reserva) {
+    public List<String> getEmailFromReserva(Reserva reserva) {
 	List<Reserva> listReservas = new ArrayList<Reserva>();
 	listReservas.add(reserva);
 	return getEmailFromReservas(listReservas);
+    }
+
+    private void adicionarEmail(List<String> emails, String email) {
+	if (email == null || email.trim().length() == 0) {
+	    return;
+	}
+	for (String atual : emails) {
+	    if (atual.equals(email)) {
+		return;
+	    }
+	}
+	emails.add(email);
     }
 }

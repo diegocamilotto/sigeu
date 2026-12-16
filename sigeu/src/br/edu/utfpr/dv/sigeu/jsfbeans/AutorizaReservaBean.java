@@ -99,10 +99,10 @@ public class AutorizaReservaBean extends JavaBean {
 	// Se chegou até aqui, manda o e-mail de confirmação
 	try {
 	    for (Reserva r : listaReservasAutorizadas) {
-		String emails[] = new String[] { "", "", "" };
-		emails[0] = loginBean.getPessoaLogin().getEmail();
-		emails[1] = r.getIdUsuario().getEmail();
-		emails[2] = r.getIdAutorizador().getEmail();
+		List<String> emails = new ArrayList<String>();
+		emails.add(loginBean.getPessoaLogin().getEmail());
+		emails.add(r.getIdUsuario().getEmail());
+		emails.add(r.getIdAutorizador().getEmail());
 		emailService.enviaEmailConfirmacao(loginBean.getCampus(), r, emails);
 	    }
 
@@ -115,10 +115,10 @@ public class AutorizaReservaBean extends JavaBean {
 	// canceladas
 	try {
 	    for (Reserva r : listaReservasCanceladas) {
-		String emails[] = new String[] { "", "", "" };
-		emails[0] = loginBean.getPessoaLogin().getEmail();
-		emails[1] = r.getIdUsuario().getEmail();
-		emails[2] = r.getIdPessoa().getEmail();
+		List<String> emails = new ArrayList<String>();
+		emails.add(loginBean.getPessoaLogin().getEmail());
+		emails.add(r.getIdUsuario().getEmail());
+		emails.add(r.getIdPessoa().getEmail());
 		emailService.enviaEmailCancelamento(r.getIdCampus(), r, emails, loginBean.getPessoaLogin(),
 			"Entre em contato para mais informações.");
 	    }

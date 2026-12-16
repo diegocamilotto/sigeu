@@ -459,15 +459,20 @@ public class ReservationResource {
     }
 
     private String resolverEmail(Pessoa login, Pessoa usuario, String informado) {
-	String email = informado == null ? null : informado.trim();
 	if (!login.getAdmin()) {
 	    return login.getEmail();
 	}
-	if (email == null || email.length() == 0 || email.indexOf('@') <= 0) {
-	    email = usuario.getEmail();
+	// O campo aceita vários e-mails separados por espaço ou ';'. Normaliza para ';'.
+	String email = emailService.juntarDestinatarios(emailService.destinatariosNotificacao(informado));
+	if (email.length() == 0) {
+	    email = usuario.getEmail() == null ? "" : usuario.getEmail().trim();
 	}
-	if (email == null || email.length() == 0 || email.indexOf('@') <= 0) {
-	    email = login.getEmail();
+	if (email.length() == 0) {
+	    email = login.getEmail() == null ? "" : login.getEmail().trim();
+	}
+	if (email.length() > EmailService.MAX_EMAIL_NOTIFICACAO) {
+	    throw new ApiException(400, "Os e-mails de notificação devem ocupar no máximo "
+		    + EmailService.MAX_EMAIL_NOTIFICACAO + " caracteres.");
 	}
 	return email;
     }
@@ -561,9 +566,9 @@ public class ReservationResource {
 
     private void enviarConfirmacao(Campus campus, Reserva reserva) {
 	try {
-	    String email = reserva.getEmailNotificacao();
-	    if (email != null && email.trim().length() > 0) {
-		emailService.enviaEmailConfirmacao(campus, reserva, new String[] { email.trim() });
+	    List<String> emails = emailService.destinatariosNotificacao(reserva.getEmailNotificacao());
+	    if (!emails.isEmpty()) {
+		emailService.enviaEmailConfirmacao(campus, reserva, emails);
 	    }
 	} catch (Exception e) {
 	    // não falha a operação se o e-mail não puder ser enviado
@@ -572,10 +577,10 @@ public class ReservationResource {
 
     private void enviarCancelamento(Reserva reserva, Pessoa autor, String motivo) {
 	try {
-	    String email = reserva.getEmailNotificacao();
-	    if (email != null && email.trim().length() > 0) {
+	    List<String> emails = emailService.destinatariosNotificacao(reserva.getEmailNotificacao());
+	    if (!emails.isEmpty()) {
 		Campus campus = reserva.getIdCampus();
-		emailService.enviaEmailCancelamento(campus, reserva, new String[] { email.trim() }, autor, motivo);
+		emailService.enviaEmailCancelamento(campus, reserva, emails, autor, motivo);
 	    }
 	} catch (Exception e) {
 	    // não falha a operação se o e-mail não puder ser enviado

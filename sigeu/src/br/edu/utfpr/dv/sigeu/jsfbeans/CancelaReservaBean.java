@@ -98,7 +98,7 @@ public class CancelaReservaBean extends JavaBean {
 	    }
 
 	    try {
-		String emails[] = emailService.getEmailFromReservas(listExcluir);
+		List<String> emails = emailService.getEmailFromReservas(listExcluir);
 		emailService.enviaEmailCancelamento(loginBean.getCampus(), listExcluir, emails,
 			loginBean.getPessoaLogin(), motivoCancelamento);
 	    } catch (Exception e) {

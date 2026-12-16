@@ -82,7 +82,7 @@ public class ReservaService {
 	    Pessoa usuarioLogin = pessoaLogin;
 
 	    for (Pessoa p : ir.getPessoaList()) {
-		if (usuarioLogin.getIdPessoa() == p.getIdPessoa()) {
+		if (usuarioLogin.getIdPessoa().equals(p.getIdPessoa())) {
 		    usuarioLoginAutorizador = true;
 		    break;
 		}
@@ -207,7 +207,7 @@ public class ReservaService {
 		Pessoa usuarioLogin = pessoaLogin;
 
 		for (Pessoa p : ir.getPessoaList()) {
-		    if (usuarioLogin.getIdPessoa() == p.getIdPessoa()) {
+		    if (usuarioLogin.getIdPessoa().equals(p.getIdPessoa())) {
 			usuarioLoginAutorizador = true;
 			break;
 		    }

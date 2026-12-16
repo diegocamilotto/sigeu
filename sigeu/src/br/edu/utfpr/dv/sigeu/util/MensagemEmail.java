@@ -41,8 +41,8 @@ public class MensagemEmail {
      */
     public void criaMensagemTextoSimples(String to, String cc, String assunto, String conteudo)
 	    throws DestinatarioInexistenteException {
-	String aTo[] = new String[] { to };
-	String aCc[] = new String[] { cc };
+	List<String> aTo = to == null ? null : java.util.Collections.singletonList(to);
+	List<String> aCc = cc == null ? null : java.util.Collections.singletonList(cc);
 	this.criaMensagem(aTo, aCc, null, assunto, conteudo, false, null);
     }
 
@@ -58,8 +58,8 @@ public class MensagemEmail {
      */
     public void criaMensagemHtml(String to, String cc, String assunto, String html)
 	    throws DestinatarioInexistenteException {
-	String aTo[] = new String[] { to };
-	String aCc[] = new String[] { cc };
+	List<String> aTo = to == null ? null : java.util.Collections.singletonList(to);
+	List<String> aCc = cc == null ? null : java.util.Collections.singletonList(cc);
 	this.criaMensagem(aTo, aCc, null, assunto, html, true, null);
     }
 
@@ -76,7 +76,11 @@ public class MensagemEmail {
      * @param pathArquivosAnexos
      * @throws DestinatarioInexistenteException
      */
-    public void criaMensagem(String to[], String cc[], String bcc[], String assunto, String conteudo,
+    /**
+     * Cria uma mensagem a ser enviada. As mensagens ficarão retidas no objeto até
+     * que o metodo <b>enviarMensagens</b> seja invocado.
+     */
+    public void criaMensagem(List<String> to, List<String> cc, List<String> bcc, String assunto, String conteudo,
 	    boolean conteudoHtml, List<String> pathArquivosAnexos) throws DestinatarioInexistenteException {
 	if (to == null && cc == null && bcc == null) {
 	    throw new DestinatarioInexistenteException();

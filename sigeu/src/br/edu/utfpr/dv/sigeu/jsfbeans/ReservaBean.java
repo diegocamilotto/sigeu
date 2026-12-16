@@ -550,7 +550,7 @@ public class ReservaBean extends JavaBean {
 
 			case EFETIVADA:
 			    // Envia e-mail de confirmação
-			    String emails[] = emailService.getEmailFromReserva(reserva);
+			    List<String> emails = emailService.getEmailFromReserva(reserva);
 
 			    if (enviaEmail) {
 				emailService.enviaEmailConfirmacao(loginBean.getCampus(), reserva, emails);
@@ -606,7 +606,7 @@ public class ReservaBean extends JavaBean {
 		    break;
 		case EFETIVADA:
 		    // Envia e-mail de confirmação das reservas
-		    String emails[] = emailService.getEmailFromReservas(lista);
+		    List<String> emails = emailService.getEmailFromReservas(lista);
 
 		    if (enviaEmail) {
 			emailService.enviaEmailConfirmacao(loginBean.getCampus(), lista, emails);
@@ -755,7 +755,7 @@ public class ReservaBean extends JavaBean {
 		}
 
 		try {
-		    String emails[] = emailService.getEmailFromReservas(listExcluir);
+		    List<String> emails = emailService.getEmailFromReservas(listExcluir);
 
 		    if (enviaEmail) {
 			emailService.enviaEmailCancelamento(loginBean.getCampus(), listExcluir, emails,
