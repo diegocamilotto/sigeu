@@ -10,6 +10,15 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 JAVA8_HOME="${JAVA8_HOME:-/usr/local/jdk1.8.0_202}"
 JAVA11_HOME="${JAVA11_HOME:-/usr/lib/jvm/java-11-openjdk-amd64}"
 
+cd "$ROOT_DIR/sigeu"
+PROJECT_VERSION="$(sed -n 's:^[[:space:]]*<version>\([^<]*\)</version>[[:space:]]*$:\1:p' pom.xml | head -n 1)"
+if [ -z "$PROJECT_VERSION" ]; then
+  echo "ERRO: não foi possível obter a versão do projeto no pom.xml." >&2
+  exit 1
+fi
+export VITE_APP_VERSION="$PROJECT_VERSION"
+echo "==> Versão do projeto: $PROJECT_VERSION"
+
 if [ -x "$JAVA8_HOME/bin/javac" ]; then
   BUILD_JAVA_HOME="$JAVA8_HOME"
 elif [ -x "$JAVA11_HOME/bin/javac" ]; then

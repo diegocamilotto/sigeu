@@ -72,7 +72,7 @@ export function Layout() {
 
       <footer className="app-footer">
         <span>
-          Sistema Integrado de Gestão Universitária - SIGEU v2.0.1
+          Sistema Integrado de Gestão Universitária - SIGEU v{import.meta.env.VITE_APP_VERSION || "dev"}
           {user?.campus?.nome ? ` · ${user.campus.nome}` : ""}
         </span>
         {legacyUrl ? (

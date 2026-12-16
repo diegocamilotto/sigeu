@@ -1,6 +1,7 @@
 package br.edu.utfpr.dv.sigeu.config;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Map;
 import java.util.Properties;
 
@@ -12,7 +13,7 @@ public class Config {
 
     public static final String APPLICATION_NAME = "Sistema Integrado de Gestão Universitária";
     public static final String APPLICATION_CODE = "SIGEU";
-    public static final String APPLICATION_VERSION = "2.0.1";
+    public static final String APPLICATION_VERSION = carregarVersao();
     public static final String CONFIG_ADMIN = "admin";
     public static final String CONFIG_DEBUG = "debug";
     public static final String CONFIG_PATH_UPLOAD = "path.upload";
@@ -28,6 +29,22 @@ public class Config {
     private int threadMax = 2;
     private String url;
     private boolean sendMail = false;
+
+    private static String carregarVersao() {
+	Properties properties = new Properties();
+	try (InputStream input = Config.class.getClassLoader().getResourceAsStream("version.properties")) {
+	    if (input != null) {
+		properties.load(input);
+		String version = properties.getProperty("version");
+		if (version != null && version.trim().length() > 0) {
+		    return version.trim();
+		}
+	    }
+	} catch (IOException e) {
+	    // Usa o valor de fallback quando o recurso não estiver disponível.
+	}
+	return "dev";
+    }
 
     static {
 	self = new Config();

@@ -119,7 +119,11 @@ public class ReservaService {
 
 	    switch (statusReserva) {
 		case EFETIVADA:
-		    if (existeConcorrente(reserva)) {
+		    // Usa a mesma validação da aprovação individual: considera apenas
+		    // reservas EFETIVADAS e ignora a própria reserva (que já está com
+		    // status EFETIVADA em memória quando chega aqui via lote).
+		    if (!disponivel(reserva.getIdCampus(), reserva.getIdItemReserva(), reserva.getData(), reserva.getHoraInicio(),
+			    reserva.getHoraFim(), reserva.getIdReserva())) {
 			throw new ExisteReservaConcorrenteException(reserva);
 		    }
 		    break;
