@@ -131,6 +131,14 @@ public class AuthResource {
 	return dto;
     }
 
+    @GET
+    @Path("/config")
+    public Dtos.ConfigDTO config() {
+	Dtos.ConfigDTO dto = new Dtos.ConfigDTO();
+	dto.debugMode = Config.getInstance().isDebugMode();
+	return dto;
+    }
+
     @POST
     @Path("/logout")
     public Dtos.MessageResponse logout() {

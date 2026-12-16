@@ -6,6 +6,7 @@ import type { User } from "./types";
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
+  debugMode: boolean;
   login: (email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -16,6 +17,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [debugMode, setDebugMode] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -27,10 +29,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     api
+      .config()
+      .then((cfg) => {
+        if (active) setDebugMode(!!cfg.debugMode);
+      })
+      .catch(() => {
+        /* ignore */
+      });
+
+    api
       .me()
       .then((value) => {
         if (active) {
           setUser(value);
+          if (value && typeof value.debugMode === "boolean") {
+            setDebugMode(value.debugMode);
+          }
         }
       })
       .catch(() => {
@@ -53,6 +67,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const value = await api.login(email, password);
     setUser(value);
+    if (value && typeof value.debugMode === "boolean") {
+      setDebugMode(value.debugMode);
+    }
     return value;
   }, []);
 
@@ -70,8 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, logout, refresh }),
-    [user, loading, login, logout, refresh],
+    () => ({ user, loading, debugMode, login, logout, refresh }),
+    [user, loading, debugMode, login, logout, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

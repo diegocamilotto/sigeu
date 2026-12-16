@@ -95,6 +95,10 @@ export const api = {
     return request<User>("/auth/me");
   },
 
+  config(): Promise<{ debugMode: boolean }> {
+    return request<{ debugMode: boolean }>("/auth/config");
+  },
+
   logout(): Promise<ApiMessage> {
     return request<ApiMessage>("/auth/logout", { method: "POST" });
   },
@@ -177,6 +181,27 @@ export const api = {
     return request<Reservation>(`/reservations/${id}/reject`, {
       method: "POST",
       body: JSON.stringify({ motivo }),
+    });
+  },
+
+  batchReservationDecision(
+    decisions: { idReserva: number; action: "APPROVE" | "REJECT"; motivo?: string }[],
+    motivo?: string,
+  ): Promise<Reservation[]> {
+    return request<Reservation[]>(`/reservations/batch-decision`, {
+      method: "POST",
+      body: JSON.stringify({ decisions, motivo }),
+    });
+  },
+
+  markReservationPending(id: number): Promise<Reservation> {
+    return request<Reservation>(`/reservations/${id}/pendente`, { method: "POST" });
+  },
+
+  batchCancelReservations(ids: number[], motivo: string): Promise<Reservation[]> {
+    return request<Reservation[]>(`/reservations/batch-cancel`, {
+      method: "POST",
+      body: JSON.stringify({ ids, motivo }),
     });
   },
 };

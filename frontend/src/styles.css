@@ -74,6 +74,11 @@ textarea {
   min-height: 100vh;
 }
 
+.app-shell.debug-mode .topbar {
+  background: #fecaca;
+  border-bottom-color: #f87171;
+}
+
 .topbar {
   position: sticky;
   top: 0;
@@ -170,6 +175,8 @@ textarea {
 .user-meta {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  height: 30px;
   text-align: right;
   line-height: 1.2;
 }
@@ -284,6 +291,15 @@ textarea {
   background: var(--action-dark);
 }
 
+.btn-approve {
+  background: #166534;
+  color: #fff;
+}
+
+.btn-approve:hover:not(:disabled) {
+  background: #14532d;
+}
+
 .btn-outline {
   border-color: #cfcfcf;
   background: #fff;
@@ -325,8 +341,10 @@ textarea {
 }
 
 .btn-sm {
-  padding: 0.4rem 0.7rem;
+  height: 30px;
+  padding: 0 0.7rem;
   font-size: 0.8rem;
+  line-height: 1;
 }
 
 .btn-block {
@@ -989,6 +1007,18 @@ textarea {
   padding-right: 0.4rem;
 }
 
+.cell-select {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.action-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
 .nowrap {
   white-space: nowrap;
 }
@@ -1168,8 +1198,8 @@ textarea {
 
 .approval-card {
   display: grid;
-  grid-template-columns: 145px minmax(0, 1fr) auto;
-  gap: 1.25rem;
+  grid-template-columns: auto 145px minmax(0, 1fr) auto;
+  gap: 1rem;
   align-items: start;
   padding: 1rem;
   border: 1px solid var(--border);
@@ -1183,6 +1213,83 @@ textarea {
 .approval-card:hover {
   border-color: #d9ae00;
   box-shadow: var(--shadow-sm);
+}
+
+.approval-select {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: stretch;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #d1d5db;
+  min-width: 0;
+  flex-shrink: 0;
+  align-self: start;
+}
+
+.approval-select .toggle-btn {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 0;
+  border: none;
+  line-height: 1;
+}
+
+.approval-select .toggle-btn + .toggle-btn {
+  border-left: 1px solid #d1d5db;
+}
+
+.toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  margin: 0;
+  background: #f3f4f6;
+  color: #6b7280;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.toggle-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.toggle-approve.is-active {
+  background: #166534;
+  border-color: #166534;
+  color: #fff;
+}
+
+.toggle-reject.is-active {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.toggle-approve:not(.is-active):hover:not(:disabled) {
+  background: #ecfdf3;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.toggle-reject:not(.is-active):hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: var(--danger);
 }
 
 .approval-when {
@@ -1522,6 +1629,10 @@ textarea {
   .approval-card {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
+  }
+
+  .approval-select {
+    align-self: flex-start;
   }
 
   .approval-when {

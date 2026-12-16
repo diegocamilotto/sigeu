@@ -122,4 +122,10 @@ public class ItemReservaService {
 
 	return lista;
     }
+
+    /** API/REST: itens ativos disponíveis (sem conflito) no período. */
+    public List<ItemReserva> listarDisponiveis(Campus campus, CategoriaItemReserva categoria, java.util.Date data, java.util.Date horaInicio,
+	    java.util.Date horaFim, Integer idItemReserva) {
+	return this.dao.pesquisaDisponiveis(campus, categoria, data, horaInicio, horaFim, idItemReserva);
+    }
 }

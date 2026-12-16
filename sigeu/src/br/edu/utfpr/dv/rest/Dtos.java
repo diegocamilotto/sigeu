@@ -41,6 +41,10 @@ public final class Dtos {
 	}
     }
 
+    public static class ConfigDTO {
+	public boolean debugMode;
+    }
+
     public static class CampusDTO {
 	public Integer idCampus;
 	public String sigla;
@@ -61,6 +65,7 @@ public final class Dtos {
 	public boolean ativo;
 	public String ldapCampus;
 	public boolean permiteReservaRecorrente;
+	public boolean debugMode;
 	public CampusDTO campus;
     }
 
@@ -167,5 +172,24 @@ public final class Dtos {
 
 	public CancelRequest() {
 	}
+    }
+
+    public static class ReservationDecisionDTO {
+	public Integer idReserva;
+	/** APPROVE ou REJECT */
+	public String action;
+	/** Motivo (obrigatório quando action=REJECT; opcional por item). */
+	public String motivo;
+    }
+
+    public static class BatchDecisionRequest {
+	public java.util.List<ReservationDecisionDTO> decisions;
+	/** Motivo padrão para recusas (usado quando o item não informar motivo). */
+	public String motivo;
+    }
+
+    public static class BatchCancelRequest {
+	public java.util.List<Integer> ids;
+	public String motivo;
     }
 }

@@ -46,6 +46,9 @@ public class ReservaService {
     @EJB
     private PeriodDAO periodDAO;
 
+    @EJB
+    private br.edu.utfpr.dv.sigeu.dao.PeriodoLetivoDAO periodoLetivoDAO;
+
     public Reserva encontrePorId(Integer idReserva) {
 	return reservaDAO.encontrePorId(idReserva);
     }
@@ -474,6 +477,245 @@ public class ReservaService {
 	}
 
 	return lista;
+    }
+
+    /* ===================== API/REST (nova) ===================== */
+
+    public static class ReservaLoteResultado {
+	public final List<Reserva> reservas;
+	public final boolean temAprovacao;
+	public final boolean temRecusa;
+
+	public ReservaLoteResultado(List<Reserva> reservas, boolean temAprovacao, boolean temRecusa) {
+	    this.reservas = reservas;
+	    this.temAprovacao = temAprovacao;
+	    this.temRecusa = temRecusa;
+	}
+    }
+
+    public static class DecisaoReserva {
+	public final Integer idReserva;
+	public final String action;
+	public final String motivo;
+
+	public DecisaoReserva(Integer idReserva, String action, String motivo) {
+	    this.idReserva = idReserva;
+	    this.action = action;
+	    this.motivo = motivo;
+	}
+    }
+
+    public List<Reserva> listarMinhasReservas(Campus campus, Pessoa pessoa, Date inicio, Date fim) {
+	return reservaDAO.pesquisaMinhasReservas(campus, pessoa, inicio, fim);
+    }
+
+    public List<Reserva> listarAgenda(Campus campus, Date dataInicio, Date dataFim, Date horaInicio, Date horaFim,
+	    Integer idCategoria, Integer idItemReserva, Integer idTipoReserva, String nomeUsuario) {
+	return reservaDAO.pesquisaAgenda(campus, dataInicio, dataFim, horaInicio, horaFim, idCategoria, idItemReserva, idTipoReserva,
+		nomeUsuario);
+    }
+
+    public boolean disponivel(Campus campus, ItemReserva item, Date data, Date horaInicio, Date horaFim, Integer ignorarReservaId) {
+	return !reservaDAO.existeReservaEfetivadaConflitante(campus, item, data, horaInicio, horaFim, ignorarReservaId);
+    }
+
+    /**
+     * API/REST: valida se a data está dentro de algum período letivo do campus.
+     * (Implementação simples e sem quebrar o legado; usada apenas pela nova API.)
+     */
+    public boolean pesquisaPeriodoLetivoValidoParaData(Campus campus, Date data) throws Exception {
+	List<br.edu.utfpr.dv.sigeu.entities.PeriodoLetivo> periodos = periodoLetivoDAO.pesquisa(campus);
+	if (periodos == null || periodos.isEmpty()) {
+	    return true;
+	}
+	for (br.edu.utfpr.dv.sigeu.entities.PeriodoLetivo p : periodos) {
+	    if (p.getDataInicio() != null && p.getDataFim() != null && !data.before(p.getDataInicio()) && !data.after(p.getDataFim())) {
+		return true;
+	    }
+	}
+	return false;
+    }
+
+    public void aprovarPendente(Campus campus, Pessoa login, Reserva reserva) throws Exception {
+	validarCampus(campus, reserva.getIdCampus());
+	validarAutorizador(reserva, login);
+	if (!StatusReserva.PENDENTE.getStatus().equals(reserva.getStatus())) {
+	    throw new IllegalArgumentException("Esta reserva não está pendente.");
+	}
+	if (!disponivel(campus, reserva.getIdItemReserva(), reserva.getData(), reserva.getHoraInicio(), reserva.getHoraFim(),
+		reserva.getIdReserva())) {
+	    throw new ExisteReservaConcorrenteException(reserva);
+	}
+	reserva.setIdAutorizador(login);
+	reserva.setMotivoCancelamento(null);
+	modificaStatus(reserva, StatusReserva.EFETIVADA);
+    }
+
+    public void recusarPendente(Campus campus, Pessoa login, Reserva reserva, String motivo) throws Exception {
+	validarCampus(campus, reserva.getIdCampus());
+	validarAutorizador(reserva, login);
+	if (motivo == null || motivo.trim().isEmpty()) {
+	    throw new IllegalArgumentException("Informe o motivo da recusa.");
+	}
+	if (!StatusReserva.PENDENTE.getStatus().equals(reserva.getStatus())) {
+	    throw new IllegalArgumentException("Esta reserva não está pendente.");
+	}
+	reserva.setIdAutorizador(login);
+	reserva.setMotivoCancelamento(motivo.trim());
+	modificaStatus(reserva, StatusReserva.CANCELADA);
+    }
+
+    /**
+     * Valida e aplica decisões em lote (sem persistir). A persistência atômica
+     * deve ser feita chamando {@link #alterar(Campus, Pessoa, List, String)}.
+     */
+    public ReservaLoteResultado prepararDecisaoLote(Campus campus, Pessoa login, List<DecisaoReserva> decisions,
+	    String motivoPadrao) throws Exception {
+	if (decisions == null || decisions.isEmpty()) {
+	    throw new IllegalArgumentException("Nenhuma solicitação informada.");
+	}
+	java.util.Set<Integer> idsVistos = new java.util.HashSet<Integer>();
+	List<Reserva> alteradas = new ArrayList<Reserva>();
+	boolean temAprovacao = false;
+	boolean temRecusa = false;
+
+	for (DecisaoReserva decision : decisions) {
+	    if (decision == null || decision.idReserva == null) {
+		throw new IllegalArgumentException("Reserva inválida na seleção.");
+	    }
+	    if (!idsVistos.add(decision.idReserva)) {
+		throw new IllegalArgumentException("A reserva " + decision.idReserva + " foi informada mais de uma vez.");
+	    }
+	    String action = decision.action == null ? "" : decision.action.trim().toUpperCase();
+	    if (!"APPROVE".equals(action) && !"REJECT".equals(action)) {
+		throw new IllegalArgumentException("Ação inválida para a reserva " + decision.idReserva + ".");
+	    }
+
+	    Reserva reserva = pesquisaReservaPorId(decision.idReserva);
+	    if (reserva == null) {
+		throw new java.util.NoSuchElementException("Reserva não encontrada (ID " + decision.idReserva + ").");
+	    }
+	    validarCampus(campus, reserva.getIdCampus());
+	    validarAutorizador(reserva, login);
+	    if (!StatusReserva.PENDENTE.getStatus().equals(reserva.getStatus())) {
+		throw new IllegalArgumentException("A reserva " + decision.idReserva + " não está pendente.");
+	    }
+
+	    if ("APPROVE".equals(action)) {
+		if (!disponivel(campus, reserva.getIdItemReserva(), reserva.getData(), reserva.getHoraInicio(), reserva.getHoraFim(),
+			reserva.getIdReserva())) {
+		    throw new ExisteReservaConcorrenteException(reserva);
+		}
+		for (Reserva ja : alteradas) {
+		    if (StatusReserva.EFETIVADA.getStatus().equals(ja.getStatus())
+			    && ja.getIdItemReserva().getIdItemReserva().equals(reserva.getIdItemReserva().getIdItemReserva())
+			    && mesmoDia(ja.getData(), reserva.getData()) && ja.getHoraInicio().before(reserva.getHoraFim())
+			    && ja.getHoraFim().after(reserva.getHoraInicio())) {
+			throw new ExisteReservaConcorrenteException(reserva);
+		    }
+		}
+		reserva.setStatus(StatusReserva.EFETIVADA.getStatus());
+		reserva.setIdAutorizador(login);
+		reserva.setMotivoCancelamento(null);
+		temAprovacao = true;
+	    } else {
+		String motivo = (decision.motivo != null && !decision.motivo.trim().isEmpty()) ? decision.motivo.trim()
+			: (motivoPadrao == null ? "" : motivoPadrao.trim());
+		if (motivo.isEmpty()) {
+		    throw new IllegalArgumentException("Informe o motivo da recusa.");
+		}
+		reserva.setStatus(StatusReserva.CANCELADA.getStatus());
+		reserva.setMotivoCancelamento(motivo);
+		reserva.setIdAutorizador(login);
+		temRecusa = true;
+	    }
+	    alteradas.add(reserva);
+	}
+	return new ReservaLoteResultado(alteradas, temAprovacao, temRecusa);
+    }
+
+    public void validarCampus(Campus esperado, Campus atual) {
+	if (atual == null || esperado == null || !esperado.getIdCampus().equals(atual.getIdCampus())) {
+	    throw new SecurityException("Recurso não pertence ao campus da sessão.");
+	}
+    }
+
+    public void validarAutorizador(Reserva reserva, Pessoa login) {
+	boolean autorizado = false;
+	if (reserva.getIdItemReserva() != null && reserva.getIdItemReserva().getPessoaList() != null) {
+	    for (Pessoa p : reserva.getIdItemReserva().getPessoaList()) {
+		if (p.getIdPessoa().equals(login.getIdPessoa())) {
+		    autorizado = true;
+		    break;
+		}
+	    }
+	}
+	if (!autorizado && !login.getAdmin()) {
+	    throw new SecurityException("Você não é autorizador deste recurso.");
+	}
+    }
+
+    /** API/REST: valida e prepara cancelamento em lote (sem persistir). */
+    public List<Reserva> prepararCancelamentoLote(Campus campus, Pessoa login, List<Integer> ids, String motivo) throws Exception {
+	if (ids == null || ids.isEmpty()) {
+	    throw new IllegalArgumentException("Nenhuma reserva informada.");
+	}
+	if (motivo == null || motivo.trim().isEmpty()) {
+	    throw new IllegalArgumentException("Informe o motivo do cancelamento.");
+	}
+	java.util.Set<Integer> idsVistos = new java.util.HashSet<Integer>();
+	List<Reserva> alteradas = new ArrayList<Reserva>();
+	for (Integer id : ids) {
+	    if (id == null) {
+		throw new IllegalArgumentException("Reserva inválida na seleção.");
+	    }
+	    if (!idsVistos.add(id)) {
+		throw new IllegalArgumentException("A reserva " + id + " foi informada mais de uma vez.");
+	    }
+	    Reserva reserva = pesquisaReservaPorId(id);
+	    if (reserva == null) {
+		throw new java.util.NoSuchElementException("Reserva não encontrada (ID " + id + ").");
+	    }
+	    validarCampus(campus, reserva.getIdCampus());
+	    boolean dono = (reserva.getIdPessoa() != null && reserva.getIdPessoa().getIdPessoa().equals(login.getIdPessoa()))
+		    || (reserva.getIdUsuario() != null && reserva.getIdUsuario().getIdPessoa().equals(login.getIdPessoa()));
+	    if (!login.getAdmin() && !dono) {
+		throw new SecurityException("Você não tem permissão para cancelar esta reserva.");
+	    }
+	    if (StatusReserva.CANCELADA.getStatus().equals(reserva.getStatus())) {
+		throw new IllegalArgumentException("A reserva " + id + " já está cancelada.");
+	    }
+	    reserva.setStatus(StatusReserva.CANCELADA.getStatus());
+	    reserva.setMotivoCancelamento(motivo.trim());
+	    reserva.setIdAutorizador(login);
+	    alteradas.add(reserva);
+	}
+	return alteradas;
+    }
+
+    /**
+     * Admin + modo debug: retorna reserva para o estado Pendente (sem quebrar fluxo normal).
+     */
+    public void marcarComoPendenteDebug(Campus campus, Pessoa login, Reserva reserva) throws Exception {
+	validarCampus(campus, reserva.getIdCampus());
+	if (!br.edu.utfpr.dv.sigeu.config.Config.getInstance().isDebugMode() || login == null || !login.getAdmin()) {
+	    throw new SecurityException("Operação permitida apenas para administrador em modo debug.");
+	}
+	if (reserva == null) {
+	    throw new IllegalArgumentException("Reserva não encontrada.");
+	}
+	reserva.setStatus(StatusReserva.PENDENTE.getStatus());
+	reserva.setIdAutorizador(login);
+	reserva.setMotivoCancelamento(null);
+	reservaDAO.alterar(reserva);
+    }
+
+    private boolean mesmoDia(Date a, Date b) {
+	if (a == null || b == null) {
+	    return false;
+	}
+	java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd");
+	return f.format(a).equals(f.format(b));
     }
 
     /**

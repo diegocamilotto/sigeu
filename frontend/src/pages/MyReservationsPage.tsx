@@ -178,7 +178,7 @@ export function MyReservationsPage() {
                       {reservation.status === "E" || reservation.status === "P" ? (
                         <button
                           type="button"
-                          className="btn btn-danger-ghost btn-sm"
+                          className="btn btn-danger btn-sm"
                           onClick={() => openCancel(reservation)}
                         >
                           Cancelar

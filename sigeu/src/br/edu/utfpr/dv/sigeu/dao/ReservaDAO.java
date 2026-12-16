@@ -333,6 +333,117 @@ public class ReservaDAO extends HibernateDAO<Reserva> {
 
     }
 
+    /**
+     * API/REST: reservas do usuário (solicitante ou usuário) em um período.
+     */
+    public List<Reserva> pesquisaMinhasReservas(Campus campus, Pessoa pessoa, Date inicio, Date fim) {
+	StringBuilder hql = new StringBuilder();
+	hql.append("SELECT DISTINCT o FROM Reserva o ");
+	hql.append("JOIN FETCH o.idCampus c ");
+	hql.append("JOIN FETCH o.idItemReserva i ");
+	hql.append("JOIN FETCH i.idCategoria cat ");
+	hql.append("JOIN FETCH o.idTipoReserva t ");
+	hql.append("JOIN FETCH o.idPessoa p ");
+	hql.append("JOIN FETCH o.idUsuario u ");
+	hql.append("LEFT JOIN FETCH o.idTransacao tr ");
+	hql.append("WHERE c.idCampus = :idCampus ");
+	hql.append("AND o.data BETWEEN :inicio AND :fim ");
+	hql.append("AND (p.idPessoa = :idPessoa OR u.idPessoa = :idPessoa) ");
+	hql.append("ORDER BY o.data DESC, o.horaInicio DESC");
+
+	Query q = session.createQuery(hql.toString());
+	q.setInteger("idCampus", campus.getIdCampus());
+	q.setInteger("idPessoa", pessoa.getIdPessoa());
+	q.setDate("inicio", inicio);
+	q.setDate("fim", fim);
+	return this.pesquisaObjetos(q, 0);
+    }
+
+    /**
+     * API/REST: agenda de reservas efetivadas por período/filtros.
+     */
+    public List<Reserva> pesquisaAgenda(Campus campus, Date dataInicio, Date dataFim, Date horaInicio, Date horaFim,
+	    Integer idCategoria, Integer idItemReserva, Integer idTipoReserva, String nomeUsuario) {
+	StringBuilder hql = new StringBuilder();
+	hql.append("SELECT DISTINCT o FROM Reserva o ");
+	hql.append("JOIN FETCH o.idCampus c ");
+	hql.append("JOIN FETCH o.idItemReserva i ");
+	hql.append("JOIN FETCH i.idCategoria cat ");
+	hql.append("JOIN FETCH o.idTipoReserva t ");
+	hql.append("JOIN FETCH o.idPessoa p ");
+	hql.append("JOIN FETCH o.idUsuario u ");
+	hql.append("WHERE c.idCampus = :idCampus AND o.status = :status ");
+	hql.append("AND o.data BETWEEN :dataInicio AND :dataFim ");
+	hql.append("AND o.horaInicio >= :horaInicio AND o.horaFim <= :horaFim ");
+
+	if (idCategoria != null) {
+	    hql.append("AND cat.idCategoria = :idCategoria ");
+	}
+	if (idItemReserva != null) {
+	    hql.append("AND i.idItemReserva = :idItemReserva ");
+	}
+	if (idTipoReserva != null) {
+	    hql.append("AND t.idTipoReserva = :idTipoReserva ");
+	}
+	if (nomeUsuario != null && nomeUsuario.trim().length() > 0) {
+	    hql.append("AND UPPER(o.nomeUsuario) LIKE :nomeUsuario ");
+	}
+	hql.append("ORDER BY o.data ASC, o.horaInicio ASC, i.nome ASC");
+
+	Query q = session.createQuery(hql.toString());
+	q.setInteger("idCampus", campus.getIdCampus());
+	q.setCharacter("status", StatusReserva.EFETIVADA.getStatus());
+	q.setDate("dataInicio", dataInicio);
+	q.setDate("dataFim", dataFim);
+	q.setTime("horaInicio", horaInicio);
+	q.setTime("horaFim", horaFim);
+
+	if (idCategoria != null) {
+	    q.setInteger("idCategoria", idCategoria);
+	}
+	if (idItemReserva != null) {
+	    q.setInteger("idItemReserva", idItemReserva);
+	}
+	if (idTipoReserva != null) {
+	    q.setInteger("idTipoReserva", idTipoReserva);
+	}
+	if (nomeUsuario != null && nomeUsuario.trim().length() > 0) {
+	    q.setString("nomeUsuario", "%" + nomeUsuario.trim().toUpperCase() + "%");
+	}
+
+	return this.pesquisaObjetos(q, 0);
+    }
+
+    /**
+     * API/REST: verifica conflito de reserva efetivada para um item/horário.
+     */
+    public boolean existeReservaEfetivadaConflitante(Campus campus, ItemReserva item, Date data, Date horaInicio, Date horaFim,
+	    Integer ignorarReservaId) {
+	StringBuilder hql = new StringBuilder();
+	hql.append("SELECT COUNT(o.idReserva) FROM Reserva o ");
+	hql.append("WHERE o.idCampus.idCampus = :idCampus ");
+	hql.append("AND o.idItemReserva.idItemReserva = :idItem ");
+	hql.append("AND o.data = :data AND o.status = :status ");
+	hql.append("AND o.horaInicio < :horaFim AND o.horaFim > :horaInicio ");
+	if (ignorarReservaId != null) {
+	    hql.append("AND o.idReserva <> :ignorar ");
+	}
+
+	Query q = session.createQuery(hql.toString());
+	q.setInteger("idCampus", campus.getIdCampus());
+	q.setInteger("idItem", item.getIdItemReserva());
+	q.setDate("data", data);
+	q.setCharacter("status", StatusReserva.EFETIVADA.getStatus());
+	q.setTime("horaInicio", horaInicio);
+	q.setTime("horaFim", horaFim);
+	if (ignorarReservaId != null) {
+	    q.setInteger("ignorar", ignorarReservaId);
+	}
+
+	Long count = (Long) q.uniqueResult();
+	return count != null && count.longValue() > 0;
+    }
+
     public List<Reserva> pesquisaReserva(Campus campus, Integer idTransacao) {
 	StringBuilder hql = new StringBuilder();
 	hql.append("SELECT o ");

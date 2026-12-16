@@ -12,7 +12,7 @@ const NAV_ITEMS = [
 ];
 
 export function Layout() {
-  const { user, logout } = useAuth();
+  const { user, logout, debugMode } = useAuth();
   const navigate = useNavigate();
   const [leaving, setLeaving] = useState(false);
   const legacyUrl = legacyUiUrl();
@@ -28,7 +28,7 @@ export function Layout() {
   };
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${debugMode ? " debug-mode" : ""}`}>
       <header className="topbar">
         <div className="topbar-inner">
           <NavLink to="/" className="brand" aria-label="SIGEU - página inicial">

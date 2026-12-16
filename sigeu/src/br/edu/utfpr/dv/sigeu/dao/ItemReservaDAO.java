@@ -171,6 +171,36 @@ public class ItemReservaDAO extends HibernateDAO<ItemReserva> {
 	return this.pesquisa(campus, textoPesquisa, null, limit);
     }
 
+    /**
+     * API/REST: itens ativos disponíveis (sem conflito de reserva efetivada) no período.
+     */
+    public List<ItemReserva> pesquisaDisponiveis(Campus campus, CategoriaItemReserva categoria, Date data, Date horaInicio, Date horaFim,
+	    Integer idItemReserva) {
+	StringBuilder hql = new StringBuilder();
+	hql.append("SELECT i FROM ItemReserva i ");
+	hql.append("JOIN FETCH i.idCategoria cat ");
+	hql.append("JOIN FETCH i.idCampus c ");
+	hql.append("WHERE c.idCampus = :idCampus AND cat.idCategoria = :idCategoria AND i.ativo = true ");
+	hql.append("AND NOT EXISTS (SELECT r.idReserva FROM Reserva r WHERE r.idItemReserva = i AND r.data = :data ");
+	hql.append("AND r.status = :status AND r.horaInicio < :horaFim AND r.horaFim > :horaInicio) ");
+	if (idItemReserva != null) {
+	    hql.append("AND i.idItemReserva = :idItemReserva ");
+	}
+	hql.append("ORDER BY i.nome ASC");
+
+	Query q = session.createQuery(hql.toString());
+	q.setInteger("idCampus", campus.getIdCampus());
+	q.setInteger("idCategoria", categoria.getIdCategoria());
+	q.setDate("data", data);
+	q.setCharacter("status", br.edu.utfpr.dv.sigeu.enumeration.StatusReserva.EFETIVADA.getStatus());
+	q.setTime("horaInicio", horaInicio);
+	q.setTime("horaFim", horaFim);
+	if (idItemReserva != null) {
+	    q.setInteger("idItemReserva", idItemReserva);
+	}
+	return this.pesquisaObjetos(q, 0);
+    }
+
     @Override
     public void preAlteracao(ItemReserva o) {
 	o.setNome(o.getNome().trim().toUpperCase());

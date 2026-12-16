@@ -83,6 +83,7 @@ public final class DtoMapper {
 	dto.ativo = pessoa.getAtivo();
 	dto.ldapCampus = pessoa.getLdapCampus();
 	dto.permiteReservaRecorrente = permiteReservaRecorrente;
+	dto.debugMode = br.edu.utfpr.dv.sigeu.config.Config.getInstance().isDebugMode();
 	dto.campus = campus(pessoa.getIdCampus());
 
 	return dto;
