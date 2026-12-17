@@ -65,6 +65,7 @@ public final class Dtos {
 	public boolean ativo;
 	public String ldapCampus;
 	public boolean permiteReservaRecorrente;
+	public boolean permiteAlterarEmailsNotificacao;
 	public boolean debugMode;
 	public CampusDTO campus;
     }

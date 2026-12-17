@@ -237,7 +237,8 @@ export function NewReservationPage() {
       setFormError("Informe o motivo da reserva.");
       return;
     }
-    if (user?.admin) {
+    const podeAlterarEmails = !!(user?.admin || user?.permiteAlterarEmailsNotificacao);
+    if (podeAlterarEmails) {
       const emails = email
         .split(/[;\s]+/)
         .map((item) => item.trim())
@@ -489,12 +490,12 @@ export function NewReservationPage() {
               <input
                 type="text"
                 value={email}
-                readOnly={!user?.admin}
+                readOnly={!(user?.admin || user?.permiteAlterarEmailsNotificacao)}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="nome@utfpr.edu.br; outro@utfpr.edu.br"
                 required
               />
-              {user?.admin ? (
+              {user?.admin || user?.permiteAlterarEmailsNotificacao ? (
                 <small>Separe os e-mails por espaço ou ponto e vírgula.</small>
               ) : (
                 <small>As notificações são enviadas para o e-mail da sua conta.</small>

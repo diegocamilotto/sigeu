@@ -68,7 +68,7 @@ public final class DtoMapper {
 	return dto;
     }
 
-    public static Dtos.UserDTO user(Pessoa pessoa, boolean permiteReservaRecorrente) {
+    public static Dtos.UserDTO user(Pessoa pessoa, boolean permiteReservaRecorrente, boolean permiteAlterarEmailsNotificacao) {
 	if (pessoa == null) {
 	    return null;
 	}
@@ -83,6 +83,7 @@ public final class DtoMapper {
 	dto.ativo = pessoa.getAtivo();
 	dto.ldapCampus = pessoa.getLdapCampus();
 	dto.permiteReservaRecorrente = permiteReservaRecorrente;
+	dto.permiteAlterarEmailsNotificacao = permiteAlterarEmailsNotificacao;
 	dto.debugMode = br.edu.utfpr.dv.sigeu.config.Config.getInstance().isDebugMode();
 	dto.campus = campus(pessoa.getIdCampus());
 

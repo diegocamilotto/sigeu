@@ -459,7 +459,7 @@ public class ReservationResource {
     }
 
     private String resolverEmail(Pessoa login, Pessoa usuario, String informado) {
-	if (!login.getAdmin()) {
+	if (!login.getAdmin() && !SessionSupport.permiteAlterarEmailsNotificacao(login)) {
 	    return login.getEmail();
 	}
 	// O campo aceita vários e-mails separados por espaço ou ';'. Normaliza para ';'.

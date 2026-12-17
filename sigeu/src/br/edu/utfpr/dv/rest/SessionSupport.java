@@ -15,6 +15,7 @@ import br.edu.utfpr.dv.sigeu.util.LoginFilter;
 public final class SessionSupport {
 
     public static final String SESSION_PERMITE_RESERVA_RECORRENTE = "api_permite_reserva_recorrente";
+    public static final String SESSION_PERMITE_ALTERAR_EMAILS_NOTIFICACAO = "api_permite_alterar_emails_notificacao";
 
     private SessionSupport() {
     }
@@ -54,12 +55,20 @@ public final class SessionSupport {
     }
 
     public static boolean permiteReservaRecorrente(Pessoa pessoa) {
+	return possuiDireito(pessoa, "RESERVA_SEMANAL");
+    }
+
+    public static boolean permiteAlterarEmailsNotificacao(Pessoa pessoa) {
+	return possuiDireito(pessoa, "ALTERAR_EMAILS_NOTIFICACAO");
+    }
+
+    private static boolean possuiDireito(Pessoa pessoa, String processo) {
 	if (pessoa == null || pessoa.getDireitoList() == null) {
 	    return false;
 	}
 
 	for (Direito direito : pessoa.getDireitoList()) {
-	    if ("RESERVA_SEMANAL".equals(direito.getProcesso())) {
+	    if (processo.equals(direito.getProcesso())) {
 		return direito.isAutoriza();
 	    }
 	}

@@ -18,6 +18,7 @@ export interface User {
   ativo: boolean;
   ldapCampus?: string | null;
   permiteReservaRecorrente: boolean;
+  permiteAlterarEmailsNotificacao?: boolean;
   debugMode?: boolean;
   campus: Campus | null;
 }

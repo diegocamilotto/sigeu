@@ -85,9 +85,11 @@ public class AuthResource {
 	    session.setAttribute(LoginFilter.SESSION_CAMPUS, campus);
 
 	    boolean permiteRecorrente = SessionSupport.permiteReservaRecorrente(pessoa);
+	    boolean permiteAlterarEmailsNotificacao = SessionSupport.permiteAlterarEmailsNotificacao(pessoa);
 	    session.setAttribute(SessionSupport.SESSION_PERMITE_RESERVA_RECORRENTE, Boolean.valueOf(permiteRecorrente));
+	    session.setAttribute(SessionSupport.SESSION_PERMITE_ALTERAR_EMAILS_NOTIFICACAO, Boolean.valueOf(permiteAlterarEmailsNotificacao));
 
-	    return DtoMapper.user(pessoa, permiteRecorrente);
+	    return DtoMapper.user(pessoa, permiteRecorrente, permiteAlterarEmailsNotificacao);
 	} catch (ApiException e) {
 	    throw e;
 	} catch (CommunicationException e) {
@@ -110,21 +112,27 @@ public class AuthResource {
 	Campus campus = SessionSupport.campus(request);
 
 	Boolean permite = null;
+	Boolean permiteEmails = null;
 	HttpSession session = request.getSession(false);
 	if (session != null) {
 	    Object value = session.getAttribute(SessionSupport.SESSION_PERMITE_RESERVA_RECORRENTE);
 	    if (value instanceof Boolean) {
 		permite = (Boolean) value;
 	    }
+	    Object valueEmails = session.getAttribute(SessionSupport.SESSION_PERMITE_ALTERAR_EMAILS_NOTIFICACAO);
+	    if (valueEmails instanceof Boolean) {
+		permiteEmails = (Boolean) valueEmails;
+	    }
 	}
 
 	boolean permiteRecorrente = permite == null ? SessionSupport.permiteReservaRecorrente(pessoa) : permite.booleanValue();
+	boolean permiteAlterarEmailsNotificacao = permiteEmails == null ? SessionSupport.permiteAlterarEmailsNotificacao(pessoa) : permiteEmails.booleanValue();
 
 	/*
 	 * Garante que o DTO use o campus da sessão mesmo se a entidade Pessoa
 	 * tiver vindo de uma sessão antiga da interface JSF.
 	 */
-	Dtos.UserDTO dto = DtoMapper.user(pessoa, permiteRecorrente);
+	Dtos.UserDTO dto = DtoMapper.user(pessoa, permiteRecorrente, permiteAlterarEmailsNotificacao);
 	if (dto != null) {
 	    dto.campus = DtoMapper.campus(campus);
 	}
